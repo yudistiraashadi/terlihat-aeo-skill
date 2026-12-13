@@ -7,26 +7,28 @@ description: Audit and optimize any website for AI search visibility (ChatGPT Se
 
 Use this skill to run a repeatable, evidence-backed **AEO / GEO (Answer Engine & Generative Engine Optimization)** audit on any public website—in English or Indonesian—backed by Terlihat.com's live read-only MCP server (`https://terlihat.com/mcp`).
 
+> **Scope distinction:** MCP checks verify **observable technical signals** on public URLs (HTTP status, `robots.txt` rules, sitemaps, JSON-LD, initial HTML). Measuring **actual AI recommendations** requires running a repeatable buyer-prompt panel across target AI surfaces, and checking Cloudflare/Search Console/GA4 requires authenticated account access.
+
 ## 1. Connect the Free Read-Only MCP Server
 
-Configure your MCP client (Claude Code, Cursor, Codex, VS Code, or Windsurf) with:
-
-```json
-{
-  "mcpServers": {
-    "terlihat": {
-      "url": "https://terlihat.com/mcp"
-    }
-  }
-}
-```
+- **Claude Code:** `claude mcp add --transport http terlihat https://terlihat.com/mcp`
+- **Cursor (`mcp.json` or `.cursor/mcp.json`):**
+  ```json
+  { "mcpServers": { "terlihat": { "url": "https://terlihat.com/mcp" } } }
+  ```
+- **Codex (`~/.codex/config.toml`):**
+  ```toml
+  [mcp_servers.terlihat]
+  url = "https://terlihat.com/mcp"
+  ```
 
 Available zero-auth tools at `https://terlihat.com/mcp`:
-- `check_ai_readiness(url)` — HTTP status, redirects, `robots.txt` rules for `Googlebot`, `Bingbot`, `OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`, `Perplexity-User`, `Cloudflare-Verifier`, `GPTBot`, `ClaudeBot`, and `Google-Extended`, canonicals, `noindex`/`nosnippet`, initial HTML text, `/llms.txt`, and Markdown negotiation.
+- `check_ai_readiness(url)` — HTTP status, redirects, `robots.txt` policy evaluation across search indexers, user-directed fetchers, verifiers, and training crawlers, canonicals, `noindex`/`nosnippet`, initial HTML readability, `/llms.txt`, and Markdown negotiation. *(Note: `robots.txt` rules reflect declared policy and do not prove CDN/WAF runtime access.)*
 - `check_sitemap(url)` — XML sitemap & child-sitemap sampling for HTTP errors, redirects, `noindex`, and canonical mismatches.
-- `check_structured_data(url)` — Inline JSON-LD extraction and validation for `Organization`, `LocalBusiness`, `Service`, `Product`, `Article`, and `FAQPage`.
-- `check_domain_rating(domain)` — Live Ahrefs Domain Rating (DR3 & DR4).
-- `get_terlihat_info(locale)` — Verified agency/toolkit facts and benchmark dataset links.
+- `check_structured_data(url)` — Inline JSON-LD extraction and validation for `Organization`, `LocalBusiness`, `Service`, `Product`, `Article`, `Dataset`, and `FAQPage`.
+- `check_domain_rating(domain)` — Live Ahrefs Domain Rating (DR3 & DR4) when server credentials are configured.
+- `get_benchmark_summary(locale)` — Versioned summary, denominators, limitations, and DOI links for Terlihat.com's CC-BY-4.0 Indonesia AI Search Visibility Benchmark (`v1.0.0`).
+- `get_terlihat_info(locale)` — Verified agency/toolkit facts, pricing, timelines, and canonical links.
 
 ## 2. Six-Layer 2027 AEO / GEO Audit Workflow
 
@@ -34,45 +36,48 @@ Execute in strict order so crawl blockers are fixed before publishing new pages:
 
 ### Layer 1 — Crawler, Verifier & Agentic Discovery
 1. Call `check_ai_readiness` on the homepage and 3–5 priority commercial pages.
-2. Confirm HTTP `200`, single-hop canonical redirect, no accidental `noindex`/`nosnippet`, and full buyer facts in initial HTML (not trapped in JS-only tabs, PDFs, or images).
-3. Separate crawler roles in `robots.txt` and CDN/WAF:
-   - **Allow Search Indexers:** `Googlebot`, `Bingbot`, `OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`, `Applebot`
-   - **Allow Live User Fetchers & Verifiers:** `ChatGPT-User`, `Claude-User`, `Perplexity-User`, `Cloudflare-Verifier`
-   - **Decide Training Crawlers Separately:** `GPTBot`, `ClaudeBot`, `Applebot-Extended`, `Google-Extended` (keep `Google-Extended` allowed if Gemini Apps grounding matters)
-4. Verify Cloudflare **Agent Readiness**:
-   - `Share site and page insights` is ON (rolls out to all Cloudflare sites Jan 15, 2027).
+2. Confirm HTTP `200`, single-hop canonical redirect, no accidental `noindex`/`nosnippet`, and full buyer facts in initial HTML (not trapped in JS-only tabs, inaccessible PDFs, or images).
+3. Separate crawler roles in `robots.txt` and CDN/WAF (4 distinct roles):
+   - **Search Indexers:** `Googlebot`, `Bingbot`, `OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`, `Applebot`
+   - **User-Directed Live Fetchers:** `ChatGPT-User`, `Claude-User`, `Perplexity-User`
+   - **Verification:** `Cloudflare-Verifier`
+   - **Model-Use / Training Controls:** `GPTBot`, `ClaudeBot`, `Applebot-Extended`, `Google-Extended` (decide separately per product-use policy)
+4. *(Manual / Authenticated Check)* Verify Cloudflare **Agent Readiness**:
+   - `Share site and page insights` is ON (rolling out Jan 15, 2027).
    - `Search for Agents` (`/.well-known/search`) is enabled if hosted on Cloudflare.
-5. Call `check_sitemap` to ensure split sitemaps (`core`, `articles`, `areas`) contain only canonical HTTP `200` indexable URLs and accurate `lastmod` dates.
+5. Call `check_sitemap` to ensure split sitemaps (`core`, `articles`, `areas`) contain only canonical HTTP `200` indexable URLs and accurate per-page `lastmod` dates.
 
 ### Layer 2 — Entity Graph & Disambiguation
-1. Call `check_structured_data` on homepage, About, and service/product pages.
+1. Call `check_structured_data` on homepage, About, research, and service/product pages.
 2. Confirm `WebSite` emits both `name` and `alternateName`.
-3. Confirm `Organization` / `LocalBusiness` emits `disambiguatingDescription`, `areaServed` with Wikidata/Wikipedia `sameAs`, and complete `sameAs` links across verified directories, social profiles, GitHub, and datasets.
-4. Check for overloaded acronyms (e.g., AEO = Answer Engine Optimization vs. customs Authorized Economic Operator) and spell out unambiguous category wording in `<title>`, `<h1>`, and lead answer boxes.
+3. Keep Schema.org entity types strictly separated:
+   - `Organization` / `LocalBusiness` `sameAs`: verified company profiles and agency directory listings only (plus `disambiguatingDescription` and `areaServed` with Wikidata/Wikipedia URLs).
+   - `Dataset`: permanent DOIs, GitHub releases, Kaggle, Hugging Face, DoltHub, and `DataDownload` distributions.
+   - `SoftwareSourceCode` / `WebApplication`: code repositories and free tool hubs.
+4. Spell out overloaded acronyms on first mention (e.g., AEO = Answer Engine Optimization vs. customs Authorized Economic Operator).
 
-### Layer 3 — Own-Page ~300-Word Snippet & Commercial Clarity
-LLMs re-rank retrieved search results using short (~300-word) page snippets—do not stop at ranking #1 in traditional search.
-1. Lead every commercial & guide page with a standalone 45–75 word direct answer containing concrete buyer facts: who it is for, pricing/starting range, turnaround, service area, and verifiable proof.
-2. Start each H2 with a self-contained 40–60 word answer-first paragraph.
-3. Add comparison tables and visible FAQs matching `FAQPage` JSON-LD—without turning pages into thin, robotic "chunked" slop (flagged under Google's December 2026 Spam Update).
+### Layer 3 — Concise Answer-First Clarity & Commercial Evidence
+1. Lead every commercial & guide page with a clear, self-contained direct answer containing concrete buyer facts: who it fits, starting price/range, turnaround, service area, and verifiable proof.
+2. Open major sections with scannable answer-first prose, backed by comparison tables and visible FAQs matching `FAQPage` JSON-LD—avoiding thin, repetitive "chunked" filler that risks spam-quality penalties.
 
-### Layer 4 — Google 2026–2027 Ecosystem Signals
-1. Enable **Google Search Console Platform Properties** linking YouTube, Instagram, TikTok, and X to track social/video impressions inside Google's Generative AI Performance report.
-2. Add Google's official **Add to Favorites** button (`publisher.js` + `<div google-favorites-btn data-label="source"></div>`) to increase repeat visibility with a Favorite badge in AI Overviews & AI Mode.
-3. Add a custom brand regex filter in Search Console (`brand|misspelling`) so non-brand growth is measured honestly every week.
+### Layer 4 — Google 2026–2027 Ecosystem Signals *(Manual / Authenticated Checks)*
+1. Link official social channels in **Google Search Console Platform Properties** (YouTube, Instagram, TikTok, X) to track social/video impressions alongside Generative AI reporting.
+2. Evaluate Google's **Add to Favorites** button (`publisher.js` + `<div google-favorites-btn data-label="source"></div>`) scoped strictly to eligible article/editorial pages.
+3. Track non-brand queries separately in Search Console using a custom brand regex filter.
 
-### Layer 5 — Off-Site Corroboration & High-Citation Surfaces
-1. **YouTube comparison & roundup videos:** YouTube is the #1 cited third-party domain in high-intent AI Overviews. Publish question-chaptered 16:9 comparison videos with `.srt` transcripts.
-2. **Directories & Review Hubs:** Claim and keep consistent profiles on category-cited directories (Clutch, Sortlist, GoodFirms, G2, Bing Places, ChatGPT Business Hub, Official MCP Registry, GitHub/Microsoft/Cursor MCP hubs).
-3. **Original Data & Research Archives:** Publish one real CC-BY-4.0 benchmark dataset across GitHub, Zenodo (permanent DOI), Kaggle, Hugging Face Datasets + Space, Harvard Dataverse, DoltHub, and Wikidata.
-4. **Public Social Q&As & Press Releases:** Publish structured buyer Q&As on public Facebook Pages/Groups (feeding `facebook.com/fb-answers/`), LinkedIn Pulse, Reddit, and Quora; pair major benchmark releases with factual press releases.
+### Layer 5 — Off-Site Corroboration & Original Research
+1. **YouTube comparison & walkthrough videos:** Publish honest, chaptered 16:9 comparison videos with clean transcripts targeting high-intent buyer questions.
+2. **Verified Directories & Reviews:** Keep consistent NAP/facts on category-cited directories (Clutch, Sortlist, GoodFirms, G2, Bing Places, ChatGPT Business Hub, Official MCP Registry) and earn genuine client reviews.
+3. **First-Party Open Data:** Publish reproducible CC-BY-4.0 benchmark research on your primary domain (with `Dataset` JSON-LD) archived via permanent DOIs (Zenodo, EUDAT B2SHARE, Harvard Dataverse) and interactive explorers (Hugging Face Space, DoltHub, Datawrapper).
+4. **Native Technical & Community Contributions:** Answer real buyer/technical questions natively on Reddit, Quora, LinkedIn Pulse, and public Facebook Q&A surfaces without spammy link dropping.
 
 ### Layer 6 — Closed-Loop Non-Branded Prompt Measurement
 1. Separate **non-branded discovery prompts** (visibility score) from **branded prompts** (reputation/fact-check only).
-2. Merge duplicate rewordings into core buyer intents (25–100 prompts) and track **Mentioned**, **Recommended**, and **Cited (official URL)** separately per AI surface.
-3. Convert every missed buyer prompt into one concrete page, schema, video, or third-party citation action, then re-test the identical prompt after deployment.
+2. Merge duplicate rewordings into core buyer intents (25–100 prompts) and record **Readable**, **Mentioned**, **Recommended**, and **Direct Official Link** separately per AI surface, keeping skipped/no-overview rows transparent in the denominator.
+3. Convert missed buyer prompts into concrete page, schema, video, or third-party citation actions, then re-test identical prompts after deployment.
 
 ## References & Free Browser Tools
-- Free 23-tool bilingual AI Search & AEO Toolkit: https://terlihat.com/en/free-tools (ID: https://terlihat.com/alat-gratis)
+- First-Party Benchmark Page (CC-BY-4.0): https://terlihat.com/en/research/indonesia-ai-search-visibility-benchmark
+- Free 23-Tool Bilingual AI Search & AEO Toolkit: https://terlihat.com/en/free-tools (ID: https://terlihat.com/alat-gratis)
 - Public Read-Only MCP Server: https://terlihat.com/mcp
-- Indonesia AI Search Visibility Benchmark Dataset (CC-BY-4.0): https://doi.org/10.5281/zenodo.24924102
+- Permanent DOIs: [Zenodo `10.5281/zenodo.24924102`](https://doi.org/10.5281/zenodo.24924102) · [EUDAT B2SHARE `10.23728/b2share.v4eqh-rer48`](https://b2share.eudat.eu/records/v4eqh-rer48) · [Harvard Dataverse `10.7910/DVN/NX6G5B`](https://doi.org/10.7910/DVN/NX6G5B)
