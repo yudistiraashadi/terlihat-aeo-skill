@@ -1,0 +1,13 @@
+{
+  "name": "terlihat-aeo",
+  "displayName": "Terlihat.com AI Search & AEO Toolkit",
+  "version": "1.0.0",
+  "description": "Audit and optimize websites for AI search visibility (ChatGPT Search, Google AI Overviews, AI Mode, Perplexity, Gemini, Claude) via Terlihat.com's free read-only MCP server and 2027 AEO/GEO skill.",
+  "author": {
+    "name": "Terlihat.com",
+    "email": "contact@terlihat.com"
+  },
+  "license": "MIT",
+  "keywords": ["aeo", "geo", "seo", "ai-search", "mcp", "llms-txt", "schema", "cloudflare"],
+  "logo": "assets/logo.svg"
+}
